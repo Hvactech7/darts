@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-mOGo1wVBwTSZAm10Jk5J7VJQmaR2KZA1FB6Db12Fyug=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' 'sha256-zs2xCi/CVaU5FiYoK+5NEkFKNq4kbxTl7AqlfSwOAio=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dart Keeper</title>
@@ -4086,7 +4086,7 @@ try{
 //      IP the connection already carries and keeps only region + a venue
 //      fingerprint. The GPS API is never called, so no player ever sees a prompt.
 var LS_DEV='darts_dev_v1', LS_SHARE='darts_share_v1', LS_INST='darts_install_v1';
-var DK_VER='3.48';
+var DK_VER='3.49';
 
 // One id per install now, not just for the devices that arrived by QR — the old
 // id was created INSIDE the QR ping, so a phone that typed the URL had none.
@@ -7094,7 +7094,8 @@ document.getElementById('cqQuit').onclick=()=>{
 };
 document.getElementById('rematchBtn').onclick=function(){
   if(lgMatchOpen()){ lgStartLeg(LG.cur.results.length); return; }   // "Next Leg ▶"
-  lgCommitMatch();                                                     // finished match → record + report
+  LG.lastCommit=null;
+  lgCommitMatch();                                                     // finished match → record + report (a league one already was)
   showPiddle();
 };
 document.getElementById('piddle').addEventListener('click',function(e){ const el=e.target.closest('.pid-name'); if(el) pidTap(parseInt(el.dataset.team,10), parseInt(el.dataset.idx,10)); });
@@ -7115,9 +7116,10 @@ document.getElementById('pidStartBtn').onclick=function(){
   lgAbandon();                                       // a plain game supersedes any half-played match
   lgRunStart(spec,0);
 };
-document.getElementById('winMenuBtn').onclick=function(){ lgCommitMatch(); toMenu(); };
+document.getElementById('winMenuBtn').onclick=function(){ LG.lastCommit=null; lgCommitMatch(); toMenu(); };
 document.getElementById('winUndoBtn').onclick=()=>{
   rollbackStats();                       // the win was already written to the ledger — take it back out
+  lgUncommit();                          // ...the match back out of the league, if it was already sent (11/24)
   lgUndoLeg();                           // ...and the leg out of the match, if this is a league match
   f6LogUndo();                           // ...and the game out of the Fat 6 log
   if(G && G.isFat6){ undo(); return; }   // Fat 6: the final life-loss is already applied — really undo it
@@ -7507,7 +7509,7 @@ function dkCleanSeasons(ss){
       return t; });
     return se; });
 }
-function lgRec(o){ o=dkScrub(o||{}); if(o.seasons) o.seasons=dkCleanSeasons(o.seasons); return {id:o.id||null,name:o.name||'',members:o.members||[],creator:o.creator||'',seasons:o.seasons||[],teams:o.teams||{},claims:o.claims||{},lastSync:o.lastSync||0,schedule:o.schedule||null,gone:o.gone||[]}; }   // (11/3) league night survives a relaunch offline; (11/4) so do former players' locked names
+function lgRec(o){ o=dkScrub(o||{}); if(o.seasons) o.seasons=dkCleanSeasons(o.seasons); return {id:o.id||null,name:o.name||'',members:o.members||[],creator:o.creator||'',seasons:o.seasons||[],teams:o.teams||{},claims:o.claims||{},lastSync:o.lastSync||0,schedule:o.schedule||null,gone:o.gone||[],undoM:Array.isArray(o.undoM)?o.undoM.slice(-50):[]}; }   // (11/3) league night survives a relaunch offline; (11/4) so do former players' locked names
 var LG=(function(){
   var v=null; try{ v=JSON.parse(localStorage.getItem(LS_LEAGUE)); }catch(e){}
   if(!v||typeof v!=='object') v={};
@@ -7768,6 +7770,7 @@ function lgAdopt(Lg, makeActive){
   // sends it; the relay lists the replaced ids — drop this device's copies of them
   if(Array.isArray(Lg.deadM)) rec.deadM=Lg.deadM.slice(-3000);
   lgDropDeadMatches(rec);
+  if(rec.undoM&&rec.undoM.length) lgDropDeadMatches({seasons:rec.seasons, deadM:rec.undoM});   // (11/24) undone here, not yet dropped there
   try{ lgFixSides(rec); }catch(e){}
   // a deleted season stays deleted: drop local copies of anything on the dead
   // list (the relay refuses them anyway — this clears them off THIS device)
@@ -7794,8 +7797,11 @@ function lgSyncOne(rec, cb){
   st.busy=true;
   lgFlushRenames(rec,function(clear){
     if(!clear){ st.busy=false; st.again=false; if(cb) cb(null); return; }   // a rename still waiting goes before any push
-    relayLeague({op:'push',league:rec.id,data:{seasons:lgSeasonsForPush(rec),assign:lgAssignments(),me:LG.me||'',emails:lgEmails(),ren:rec.renApplied||0}}).then(function(r){
-      st.busy=false; if(r&&r.ok&&r.league) lgAdopt(r.league); else lgDetachIf(r,rec);
+    var _undo=(rec.undoM||[]).slice();
+    relayLeague({op:'push',league:rec.id,data:{seasons:lgSeasonsForPush(rec),assign:lgAssignments(),me:LG.me||'',emails:lgEmails(),ren:rec.renApplied||0,undo:_undo}}).then(function(r){
+      st.busy=false;
+      if(r&&r.ok&&r.league){ if(_undo.length) rec.undoM=(rec.undoM||[]).filter(function(id){ return _undo.indexOf(id)<0; }); lgAdopt(r.league); }
+      else lgDetachIf(r,rec);
       if(cb) cb(r);
       if(st.again){ st.again=false; lgSyncOne(rec); }
     }).catch(function(){ st.busy=false; st.again=false; if(cb) cb(null); });
@@ -9014,6 +9020,10 @@ function lgOnWin(winnerIdx){
   var w=lgDecided(m);
   if(w>=0){ m.winner=w; m.done=true; }
   saveLeague();
+  // (11/24, Nathan: "make it so the game is reported when the match has a confirmed winner instead of when you go
+  // to main menu") a finished LEAGUE match joins the league and is sent right here -- the last game of the night
+  // no longer waits on the winner screen for Main Menu (Bill's and Haley's iPads, 11/24). Undo can still take it back.
+  if(m.done && m.lg!==false && league && league.id){ lgCommitMatch(); LG.lastCommit={id:m.id, lg:league.id}; }
   var sub;
   if(m.done){
     kick.textContent='MATCH WINNER';
@@ -9053,6 +9063,23 @@ function lgCommitMatch(){
   try{ renderLeagueUI(); }catch(e){}
 }
 function lgAbandon(){ if(LG.cur){ LG.cur=null; saveLeague(); } }
+// (11/24) win-screen Undo after a league match was already sent: the match leaves this iPad's league, its id goes
+// on the league's undo list (sent with every push until the relay has dropped it), and it reopens here under a NEW
+// id -- the relay keeps a dropped id dead forever, so the re-finished match must arrive as a match of its own.
+function lgUncommit(){
+  var lc=LG.lastCommit; LG.lastCommit=null;
+  if(!lc||LG.cur||!league||league.id!==lc.lg) return;
+  var found=null;
+  (league.seasons||[]).forEach(function(s){ (s.tournaments||[]).forEach(function(t){
+    var i=(t.matches||[]).findIndex(function(x){ return x&&x.id===lc.id; });
+    if(i>=0){ found=t.matches.splice(i,1)[0]; } }); });
+  if(!found) return;
+  league.undoM=(league.undoM||[]).concat([lc.id]).slice(-50);
+  found.id=lgId('m');
+  LG.cur=found; saveLeague();
+  try{ lgSync(); }catch(e){}
+  try{ renderLeagueUI(); }catch(e){}
+}
 
 //---------------------------- Fat 6 log (every game, league or not) ----------------------------
 function f6LogRecord(){
