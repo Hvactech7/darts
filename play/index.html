@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-vot+R5RAoPmFGKPYMuA44jibuczs+RClgKQ46bpFwVw=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-mOGo1wVBwTSZAm10Jk5J7VJQmaR2KZA1FB6Db12Fyug=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dart Keeper</title>
@@ -3633,7 +3633,11 @@ var statsLib=(function(){ try{const v=JSON.parse(localStorage.getItem(LS_STATS))
 function saveStats(){ localStorage.setItem(LS_STATS,JSON.stringify(statsLib)); bkQueue(); }
 function statFor(n){ const k=String(n); if(!statsLib[k]) statsLib[k]={g:0,w:0,byGame:{}}; const s=statsLib[k]; if(!s.byGame)s.byGame={}; return s; }
 var lastStatsUndo=null;                 // pre-record snapshot of the entries the last win touched (win-screen Undo restores it)
+// (11/24, Nathan: "make it so it doesnt do that again") each recorded game carries a name (sk) to the relay's
+// usage log; Undo takes that game back out there too, so finishing it again is not counted twice
+var lastStatKey=null;
 function rollbackStats(){
+  if(lastStatKey){ try{ dkStat('unmatch',{sk:lastStatKey}); }catch(e){} lastStatKey=null; }
   if(!lastStatsUndo) return;
   Object.keys(lastStatsUndo).forEach(k=>{ if(lastStatsUndo[k]===null) delete statsLib[k]; else statsLib[k]=lastStatsUndo[k]; });
   lastStatsUndo=null; saveStats();
@@ -3660,7 +3664,8 @@ function recordGameResult(winnerNames, loserNames, gameType, extra){
   });
   all.forEach(n=>{ statFor(n).last=Date.now(); });
   saveStats();
-  try{ dkMatchPing(winnerNames,loserNames,gameType,extra); }catch(e){}
+  lastStatKey='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  try{ dkMatchPing(winnerNames,loserNames,gameType,extra,lastStatKey); }catch(e){}
 }
 
 //============================ PLAYER CARD (2026-08-22) ============================
@@ -4081,7 +4086,7 @@ try{
 //      IP the connection already carries and keeps only region + a venue
 //      fingerprint. The GPS API is never called, so no player ever sees a prompt.
 var LS_DEV='darts_dev_v1', LS_SHARE='darts_share_v1', LS_INST='darts_install_v1';
-var DK_VER='3.47';
+var DK_VER='3.48';
 
 // One id per install now, not just for the devices that arrived by QR — the old
 // id was created INSIDE the QR ping, so a phone that typed the URL had none.
@@ -4163,7 +4168,7 @@ function dkInstallPing(){
 // player's scoring for the game, so a night that never reached a league can still be
 // rebuilt with its averages and highs. Capped so a Fat 6 table of ten stays small.
 var DK_PING_KEYS=['pts','turns','dts','best','t180','t100','co','hiOut','hiIn','cd','ch','cm','di','dio','do','doo'];
-function dkMatchPing(winners,losers,gameType,extra){
+function dkMatchPing(winners,losers,gameType,extra,sk){
   try{
     var w=(winners||[]).slice(0,10).map(String), l=(losers||[]).slice(0,10).map(String);
     if(!w.length && !l.length) return;
@@ -4174,6 +4179,7 @@ function dkMatchPing(winners,losers,gameType,extra){
       if(Object.keys(o).length) st[String(n)]=o;
     });
     if(Object.keys(st).length) msg.st=st;
+    if(sk) msg.sk=String(sk);
     dkStat('match',msg);
   }catch(e){}
 }
