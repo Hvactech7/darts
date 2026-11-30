@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' 'sha256-zs2xCi/CVaU5FiYoK+5NEkFKNq4kbxTl7AqlfSwOAio=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-t8Z5nJxySJ8pKNEGM6YMTCNkjv0XiXeSJT+VqlQZFWE=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dart Keeper</title>
@@ -1351,6 +1351,42 @@
     box-shadow:0 4px 12px rgba(0,0,0,.6), 0 0 20px rgba(232,96,79,.35), inset 0 1px 0 rgba(255,255,255,.25), inset 0 -3px 6px rgba(40,0,0,.5); }
   button.ghost{ background:linear-gradient(180deg,#2b2723,#1b1714); border:1.5px solid #4a4038; }
   button.warn{ background:linear-gradient(180deg,#33201c,#221310); border:1.5px solid #6e3c33; color:#e8a397; }
+  /* (11/29, Nathan: "I want the undo/redo buttons to be fully luminated. they appear dulled and no one sees them")
+     Undo / Redo wear a lit silver-white look on every screen and layout, always (with nothing to undo they still do
+     nothing). Amber was tried first; Nathan picked silver (option 3) */
+  button#undoBtn,button#redoBtn,button#scoreUndoBtn,button#scoreRedoBtn{
+    background:linear-gradient(180deg,#f4f6fa,#c9d0db 55%,#8e97a6); border:1.5px solid #ffffff; color:#10151e;
+    text-shadow:0 1px 0 rgba(255,255,255,.6); opacity:1;
+    box-shadow:0 4px 12px rgba(0,0,0,.6), 0 0 22px rgba(220,235,255,.5), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.35); }
+  button#undoBtn:active,button#redoBtn:active,button#scoreUndoBtn:active,button#scoreRedoBtn:active{ filter:brightness(1.12); }
+  /* (11/29, Nathan) 301/501 calculator: no Dart Board button -- a board picture sits low between the two score
+     cards (zero net height: pulled up over the cards, so nothing below moves) -- and the bottom row is
+     Quit | Undo | Redo | Rules, with Undo / Redo bigger and centred */
+  #x01Mini{display:none;}
+  #game.kpmode:not(.bdopen) #x01Mini{display:block;position:relative;z-index:3;align-self:center;width:106px;
+    margin:-134px auto 2px;cursor:pointer;}   /* 5% smaller (Nathan 11/29: clear of the 501) */
+  #game.kpmode:not(.bdopen) #x01Mini .mini-inner{border:1.5px solid #8a6b2b;border-radius:15px;padding:9.5px;
+    background:linear-gradient(180deg,#1d1610,#110c07);box-shadow:0 6px 16px rgba(0,0,0,.7),0 0 18px rgba(58,107,255,.25);}
+  #game.kpmode:not(.bdopen) #x01Mini svg.board{display:block;width:87px;max-width:87px;margin:0 auto;}
+  #game.kpmode:not(.bdopen) #x01Mini .mini-label{font-family:var(--display);text-align:center;font-size:15px;
+    color:var(--blue-lt);margin-top:6px;text-transform:uppercase;letter-spacing:.7px;line-height:1.2;}
+  #game.kpmode:not(.bdopen) #playArea .turnbar #inputToggle{display:none;}
+  #game.kpmode:not(.bdopen) #playArea .turnbar #quitBtn{order:0;}
+  #game.kpmode:not(.bdopen) #playArea .turnbar #undoBtn{order:1;flex:1 1 0;width:auto;max-width:240px;font-size:22px;}
+  #game.kpmode:not(.bdopen) #playArea .turnbar #redoBtn{order:2;flex:1 1 0;width:auto;max-width:240px;font-size:22px;}
+  #game.kpmode:not(.bdopen) #playArea .turnbar #rulesBtn{order:3;}
+  #game.kpmode:not(.bdopen) #playArea .turnbar{justify-content:center;}
+  /* (11/29, Nathan) on every dart-board screen Back sits in the board's lower-left corner (same size as before) and
+     Rules moves to the lower-right */
+  #game.bdopen #boardwrap #backBtn,#game.cricket.board-open #boardwrap #backBtn{position:absolute;top:auto;left:8px;bottom:6px;z-index:3;}
+  #game.bdopen #boardwrap #rulesBtn,#game.cricket.board-open #boardwrap #rulesBtn{left:auto;right:8px;}
+  /* a phone's score cards are short: a small board, no label, half over the cards' bottom edge, clear of the scores */
+  @media (max-width:600px){
+    #game.kpmode:not(.bdopen) #x01Mini{width:51px;margin:-67px auto 16px;}
+    #game.kpmode:not(.bdopen) #x01Mini .mini-inner{padding:6px;border-radius:12px;}
+    #game.kpmode:not(.bdopen) #x01Mini svg.board{width:38px;max-width:38px;}
+    #game.kpmode:not(.bdopen) #x01Mini .mini-label{display:none;}
+  }
   .seg-toggle{ background:linear-gradient(180deg,#141009,#1d150c); border:1.5px solid #57451c; border-radius:8px; box-shadow:inset 0 3px 8px rgba(0,0,0,.7); }
   .seg-toggle button{ background:transparent; border:none; box-shadow:none; color:#a3906a; }
   .seg-toggle button.on{ background:linear-gradient(180deg,#2b5f96,#1c3f68); color:#dceeff; border:1px solid #7fb8ef;
@@ -2445,6 +2481,9 @@
   <!-- ================= GAME ================= -->
   <div id="game" class="hidden">
     <div class="scoreboard" id="scoreboard"></div>
+    <!-- (11/29, Nathan) 301/501 calculator: the Dart Board button became a board picture between the two
+         score cards, just like cricket's; tapping it opens the board for the turn -->
+    <div id="x01Mini"></div>
     <div id="cricketBoard"></div>
     <div id="fat6Board"></div>
     <div id="scoreActions"><button id="scoreUndoBtn" class="warn">↶ Undo</button><button id="scoreRedoBtn" class="warn">↷ Redo</button><button id="cricketConfirmBtn" class="confirm-btn">✓ Score It</button></div>
@@ -4086,7 +4125,7 @@ try{
 //      IP the connection already carries and keeps only region + a venue
 //      fingerprint. The GPS API is never called, so no player ever sees a prompt.
 var LS_DEV='darts_dev_v1', LS_SHARE='darts_share_v1', LS_INST='darts_install_v1';
-var DK_VER='3.49';
+var DK_VER='3.50';
 
 // One id per install now, not just for the devices that arrived by QR — the old
 // id was created INSIDE the QR ping, so a phone that typed the URL had none.
@@ -5705,7 +5744,9 @@ function placeSessionButtons(){
     // (10/21, Nathan) Fat 6 and the Extras on a tablet: Quit takes the board's lower-left corner,
     // Rules mirrors it lower-right, and Undo / Redo widen into the room Quit left in the row
     if((G.isFat6 || G.isX) && window.innerWidth>=700 && bw){ if(q.parentElement!==bw) bw.appendChild(q); if(rb.parentElement!==bw) bw.appendChild(rb); }
-    else if(boardUp && bw){ if(rb.parentElement!==bw) bw.appendChild(rb); }
+    else if(boardUp && bw){ if(rb.parentElement!==bw) bw.appendChild(rb);
+      // (11/29, Nathan) Back moves down to the board's lower-left corner (where Rules was); Rules takes the lower-right
+      var bk=document.getElementById('backBtn'); if(bk && bk.parentElement!==bw) bw.appendChild(bk); }
     else if(G.isCricket){ var sa0=document.getElementById('scoreActions'); if(sa0&&(rb.parentElement!==sa0||rb.previousElementSibling!==q)) sa0.insertBefore(rb,q.nextSibling); }   // just right of Quit (Nathan)
     else { if(rb.parentElement!==q.parentElement || rb.previousElementSibling!==q) q.parentElement.insertBefore(rb,q.nextSibling); }
   }
@@ -6681,7 +6722,11 @@ function buildBoard(){
   const ns=(s,p)=>s.split('id="').join('id="'+p).split('url(#').join('url(#'+p);
   BOARD_SVG=ns(svg,'bc-');                    // cricket-header copy
   const wrap=document.getElementById('boardwrap');
+  // (11/29) Back (and Rules/Quit when parked on the board) live inside the board's box: lift them out before the board is
+  // redrawn, so innerHTML never wipes them, then put Back back in its lower-left corner
+  ['backBtn','rulesBtn','quitBtn'].forEach(function(id){ var e=document.getElementById(id); if(e&&wrap.contains(e)) wrap.parentElement.insertBefore(e,wrap); });
   wrap.innerHTML=ns(mkSVG(true),'bm-');       // main play board — the textured one
+  { const bk=document.getElementById('backBtn'); if(bk) wrap.appendChild(bk); }
   if(!BOARD_TEX_URL) bakeBoardTexture();     // launch normally did this already; harmless if so
   // pointerdown, NOT click: a click only fires after the finger LIFTS, plus
   // iOS synthesis lag — the score should land the instant the board is touched.
@@ -6704,6 +6749,14 @@ function buildBoard(){
       openBoard();
     });
   }
+  const x01m=document.getElementById('x01Mini');
+  if(x01m){
+    x01m.innerHTML='<div class="mini-inner">'+ns(svg,'bx-')+'<div class="mini-label">▸ Tap</div></div>';
+    x01m.querySelector('.mini-inner').addEventListener('pointerdown',function(e){
+      if(e.isPrimary===false || (e.button!==undefined && e.button>0)) return;
+      if(kpAllowed()) openBoard01();
+    });
+  }
 }
 function openBoard(){
   document.getElementById('game').style.transform='';
@@ -6714,6 +6767,7 @@ function openBoard(){
 // Drop it just under that box. Measured live so it tracks the slot size on any
 // screen instead of relying on a hard-coded offset that silently drifts.
 function placeCricketBack(){
+  var _bk=document.getElementById('backBtn'); if(_bk){ _bk.style.top=''; if(_bk.parentElement&&_bk.parentElement.id==='boardwrap') return; }   // (11/29) Back lives in the board's lower-left corner now
   var back=document.getElementById('backBtn'), row=document.getElementById('dartsRow');
   if(!back||!row) return;
   var g=document.getElementById('game');
