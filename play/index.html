@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-t8Z5nJxySJ8pKNEGM6YMTCNkjv0XiXeSJT+VqlQZFWE=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dg3MnaUx6kRG+12qaJ/KNMA9ZEpS3++7l3wEwV3/wOc=' 'sha256-O36A9uxuYotCa8jkEj+0PBaKCAc77POQetIjOSovlqA=' 'sha256-T1cd20HJUCeZQzKwasI54viv8q3dfd5R6GnBqEFDxA4=' 'sha256-VkLl4vwU9ukleaiWy55fkc/ryx/hAbjGBSMycrkGcWI=' 'sha256-XbZkRn/QO4Ywr6iB46vhzfQ+0ZJ/RrPlRN7eFtXOdsQ=' 'sha256-pKPMFeBLMXapbSl0awI0isr/uOd7zLSI4QuqZIzNRSs=' 'sha256-qUaJFLjtIFsi/pLa8jDd1wtMItztkBoX2aqiNddHHlM=' 'sha256-z5TQqXm3WyIzKU3KB1ApkY0ApqMT5AxKKWz765RSlFE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://relay.dartkeeper.net https://dartkeeper.net https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dart Keeper</title>
@@ -583,6 +583,13 @@
   /* ---- Extras picker ---- */
   #extrasSplash{position:fixed;inset:0;z-index:300;background:rgba(4,3,8,.8);display:flex;align-items:center;justify-content:center;padding:16px;}
   #extrasSplash.hidden{display:none;}
+  /* (11/30) the team questions: "Is X on a team?" and "Is X a league team?" */
+  #tmAsk{position:fixed;inset:0;z-index:320;background:rgba(4,3,8,.8);display:flex;align-items:center;justify-content:center;padding:16px;}
+  #tmAsk.hidden{display:none;}
+  #tmAsk .card{max-width:520px;width:100%;max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;}
+  #tmAskGrid{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  #tmAskGrid button{width:100%;}
+  #teamList .tmLgBtn{padding:6px 10px;font-size:14px;margin-right:6px;white-space:nowrap;}
   #extrasSplash .card{max-width:560px;width:100%;max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;}
   #extrasGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
   #extrasGrid .xg{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:12px 14px;font-size:20px;}
@@ -2090,6 +2097,17 @@
       <button class="ghost" id="extrasCancel" style="width:100%;margin-top:10px;">Cancel</button>
     </div>
   </div>
+  <div id="tmAsk" class="hidden">
+    <div class="card">
+      <h2 id="tmAskT"></h2>
+      <p class="small" id="tmAskP"></p>
+      <div class="row" id="tmAskNewRow" style="display:none;margin-top:8px;">
+        <input type="text" id="tmAskNew" class="grow" placeholder="New team name…" maxlength="28" autocomplete="off" autocapitalize="words">
+        <button class="primary" id="tmAskNewGo">Add</button>
+      </div>
+      <div id="tmAskGrid"></div>
+    </div>
+  </div>
   <!-- (2026-08-31, Nathan) The team list the "Team ▾" head opens. Built fresh
        each open from teamLib; All players at the top clears the filter. -->
   <div id="teamPickSplash" class="hidden">
@@ -2937,6 +2955,15 @@ function saveTeams(){localStorage.setItem(LS_TEAMS,JSON.stringify(teamLib));bkQu
 function loadPlayerTeams(){try{return JSON.parse(localStorage.getItem(LS_PTEAMS))||{};}catch(e){return {};}}
 function savePlayerTeams(){localStorage.setItem(LS_PTEAMS,JSON.stringify(playerTeams));bkQueue();}
 function teamOfPlayer(n){return playerTeams[n]||'';}
+// (11/30, Nathan) "the only automatically shared teams/players should be within the league only." A team reaches
+// the league only when the league already has it or this device answered Yes to "Is X a league team?".
+// Everything else stays on this device (Share Library still sends the whole list).
+var LS_TEAMLG='dk_team_lg_v1';
+var teamLg=(function(){ try{ return JSON.parse(localStorage.getItem(LS_TEAMLG))||{}; }catch(e){ return {}; } })();   // lower-case team -> league id
+function saveTeamLg(){ try{ localStorage.setItem(LS_TEAMLG,JSON.stringify(teamLg)); }catch(e){} }
+function lgHasTeam(rec,t){ t=String(t||'').trim().toLowerCase(); if(!t) return false; return Object.keys((rec&&rec.teams)||{}).some(function(x){ return x.toLowerCase()===t; }); }
+function lgTeamIsLeague(rec,t){ return !!(rec&&rec.id&&t)&&(lgHasTeam(rec,t)||teamLg[String(t).trim().toLowerCase()]===rec.id); }
+function lgNewTeams(rec){ return Object.keys(teamLg).filter(function(k){ return teamLg[k]===rec.id&&!lgHasTeam(rec,k); }).map(function(k){ return teamLib.filter(function(t){ return t.toLowerCase()===k; })[0]||k; }); }
 function loadPlayerEmails(){try{return JSON.parse(localStorage.getItem(LS_PEMAIL))||{};}catch(e){return {};}}
 function savePlayerEmails(){localStorage.setItem(LS_PEMAIL,JSON.stringify(playerEmails));bkQueue();}
 function emailOfPlayer(n){ const r=playerEmails[n]; return (r&&r.e)||''; }
@@ -3181,7 +3208,7 @@ function renderLibrary(){
     // unassigned player would read as "＋ New team…".
     const opts=['<option value="__newteam__">\uFF0B New team\u2026</option>',
                 '<option value=""'+(teamOfPlayer(name)?'':' selected')+'>— no team —</option>']
-      .concat(teamLib.map(tm=>`<option value="${esc(tm)}"${teamOfPlayer(name)===tm?' selected':''}>${esc(tm)}</option>`)).join('');
+      .concat(teamLib.map(tm=>`<option value="${esc(tm)}"${teamOfPlayer(name)===tm?' selected':''}>${lgTeamIsLeague(league,tm)?'🏆 ':''}${esc(tm)}</option>`)).join('');
     row.innerHTML=`<span class="lname"></span><select class="teamsel">${opts}</select><button class="warn" title="Delete player" aria-label="Delete player">✕</button>`;
     row.querySelector('.lname').textContent=name;
     row.querySelector('.lname').title='Tap for the player card';
@@ -3234,6 +3261,10 @@ function renderTeamLibrary(){
     row.innerHTML='<span class="lname"></span><button class="warn" title="Delete team" aria-label="Delete team">✕</button>';
     row.querySelector('.lname').textContent=tm;
     row.querySelector('button').onclick=()=>{ if(confirm(`Delete team "${tm}"?`)) removeTeam(tm); };
+    if(league&&league.id){                          // (11/30) league team, or this device only
+      if(lgTeamIsLeague(league,tm)){ const tg=document.createElement('span'); tg.className='pendtag'; tg.textContent='🏆'; tg.title='League team'; row.querySelector('.lname').appendChild(tg); }
+      else { const b=document.createElement('button'); b.className='ghost tmLgBtn'; b.textContent='Add to league'; b.onclick=()=>lgAskTeam(tm); row.insertBefore(b,row.querySelector('button.warn')); }
+    }
     el.appendChild(row);
   });
 }
@@ -3242,6 +3273,7 @@ function addTeam(name){
   if(teamLib.some(t=>t.toLowerCase()===name.toLowerCase()))return;
   if(!dkNameOk(name)) return false;                 // (11/4) the word filter
   teamLib.push(name);saveTeams();renderTeamLibrary();
+  lgAskTeam(name);                                  // (11/30) league team, or this device only?
 }
 function removeTeam(name){
   teamLib=teamLib.filter(t=>t!==name);
@@ -3265,14 +3297,70 @@ function teamInline(row,name){
     sel.style.display='';
     if(commit&&v){
       if(!teamLib.some(t=>t.toLowerCase()===v.toLowerCase())&&!dkNameOk(v)){ row.classList.add('reject'); setTimeout(()=>row.classList.remove('reject'),900); return; }   // (11/4) the word filter
-      if(!teamLib.some(t=>t.toLowerCase()===v.toLowerCase())){ teamLib.push(v); saveTeams(); }
+      const isNew=!teamLib.some(t=>t.toLowerCase()===v.toLowerCase());
+      if(isNew){ teamLib.push(v); saveTeams(); }
       const real=teamLib.filter(t=>t.toLowerCase()===v.toLowerCase())[0]||v;
-      setPlayerTeam(name,real); renderLibrary(); renderColumns();
+      const place=()=>{ setPlayerTeam(name,real); renderLibrary(); renderColumns(); };
+      if(isNew) lgAskTeam(real,place); else place();   // (11/30) a new team: league team, or this device only?
     }
   };
   inp.onkeydown=(ev)=>{ if(ev.key==='Enter'){ ev.preventDefault(); done(true); } else if(ev.key==='Escape'){ done(false); } };
   inp.onblur=()=>done(true);
   setTimeout(function(){ try{ inp.focus(); }catch(e){} },30);
+}
+// (11/30, Nathan) the team questions. One box, built fresh each time.
+function tmAskShow(title,body,btns){
+  try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  document.getElementById('tmAskT').textContent=title;
+  var p=document.getElementById('tmAskP'); p.textContent=body||''; p.style.display=body?'':'none';
+  document.getElementById('tmAskNewRow').style.display='none';
+  var g=document.getElementById('tmAskGrid'); g.innerHTML='';
+  btns.forEach(function(b){ var e=document.createElement('button'); e.className=b.cls||'accent'; e.textContent=b.label; if(b.id) e.id=b.id;
+    e.onclick=function(){ if(!b.keep) tmAskHide(); if(b.fn) b.fn(); }; g.appendChild(e); });
+  document.getElementById('tmAsk').classList.remove('hidden');
+}
+function tmAskHide(){ document.getElementById('tmAsk').classList.add('hidden'); }
+// A new team while this device is in a league: is it one of the league's? Not asked when the league already has it.
+function lgAskTeam(team,then){
+  if(!league||!league.id||lgHasTeam(league,team)){ if(then) then(); return; }
+  tmAskShow('Is '+team+' a '+(league.name||'league')+' team?','Yes shares it with everyone in the league. No keeps it on this device.',[
+    {label:'Yes, league team',cls:'primary',id:'tmAskYes',fn:function(){ lgMarkLeagueTeam(team); if(then) then(); }},
+    {label:'No, this device only',cls:'ghost',id:'tmAskNo',fn:function(){ delete teamLg[team.toLowerCase()]; saveTeamLg(); try{ renderTeamLibrary(); }catch(e){} if(then) then(); }}]);
+}
+function lgMarkLeagueTeam(team){
+  teamLg[team.toLowerCase()]=league.id; saveTeamLg();
+  Object.keys(playerTeams).forEach(function(p){ if(playerTeams[p]===team) setPlayerTeam(p,team); });   // players already on it go to the league now
+  try{ renderTeamLibrary(); renderLibrary(); }catch(e){}
+}
+// A new player from the Player Library: on a team? No team keeps them on this device.
+function addPlayerAsk(v){
+  var n0=roster.length, r=addPlayer(v);
+  if(r===false) return false;
+  if(roster.length>n0) npAskTeam(roster[roster.length-1]);
+  return r;
+}
+function npAskTeam(name){
+  var inL=!!(league&&league.id), lgT=[], myT=[];
+  teamLib.slice().sort(function(a,b){ return a.localeCompare(b,undefined,{sensitivity:'base'}); })
+    .forEach(function(t){ (inL&&lgTeamIsLeague(league,t)?lgT:myT).push(t); });
+  var put=function(t){ setPlayerTeam(name,t); renderLibrary(); renderColumns(); };
+  var btns=[];
+  lgT.forEach(function(t){ btns.push({label:'🏆 '+t,cls:'accent',fn:function(){ put(t); }}); });
+  myT.forEach(function(t){ btns.push({label:t,cls:'accent',fn:function(){ put(t); }}); });
+  btns.push({label:'＋ New team',cls:'primary',id:'tmAskNewBtn',keep:true,fn:function(){
+    var row=document.getElementById('tmAskNewRow'), inp=document.getElementById('tmAskNew');
+    row.style.display=''; inp.value=''; setTimeout(function(){ try{ inp.focus(); }catch(e){} },30);
+    var go=function(){
+      var v=(inp.value||'').trim().slice(0,28); if(!v) return;
+      var real=teamLib.filter(function(t){ return t.toLowerCase()===v.toLowerCase(); })[0];
+      if(!real){ if(!dkNameOk(v)){ dkNameRefuse(inp); return; } teamLib.push(v); saveTeams(); real=v; tmAskHide(); try{ renderTeamLibrary(); }catch(e){} lgAskTeam(real,function(){ put(real); }); }
+      else { tmAskHide(); put(real); }
+    };
+    document.getElementById('tmAskNewGo').onclick=go;
+    inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); go(); } };
+  }});
+  btns.push({label:'No team',cls:'ghost',id:'tmAskNone',fn:function(){}});
+  tmAskShow('Is '+name+' on a team?', inL?'🏆 = league team. No team keeps them on this device.':'', btns);
 }
 function setPlayerTeam(name,team){
   if(team) playerTeams[name]=team; else delete playerTeams[name];
@@ -3467,9 +3555,9 @@ document.getElementById('extrasSplash').addEventListener('click',function(e){ if
 let lastAdd=0;
 const addFromInput=()=>{
   const inp=document.getElementById('newPlayer');
-  if(addPlayer(inp.value)===false){ dkNameRefuse(inp); return; }
+  if(addPlayerAsk(inp.value)===false){ dkNameRefuse(inp); return; }
   inp.value='';
-  inp.focus();
+  if(document.getElementById('tmAsk').classList.contains('hidden')) inp.focus();
 };
 const addBtn=document.getElementById('addPlayer');
 // Handle the add on pointerdown itself and cancel the default, so the press
@@ -3497,7 +3585,7 @@ document.getElementById('libDoneBtn').onclick=()=>{
   renderColumns();renderLineup();updateStart();
 };
 document.getElementById('newPlayer').addEventListener('keydown',e=>{
-  if(e.key==='Enter'){ if(addPlayer(e.target.value)===false) dkNameRefuse(e.target); else e.target.value=''; }
+  if(e.key==='Enter'){ if(addPlayerAsk(e.target.value)===false) dkNameRefuse(e.target); else e.target.value=''; }
 });
 document.getElementById('manageTeamsBtn').onclick=()=>{
   document.getElementById('library').classList.add('hidden');
@@ -4125,7 +4213,7 @@ try{
 //      IP the connection already carries and keeps only region + a venue
 //      fingerprint. The GPS API is never called, so no player ever sees a prompt.
 var LS_DEV='darts_dev_v1', LS_SHARE='darts_share_v1', LS_INST='darts_install_v1';
-var DK_VER='3.50';
+var DK_VER='3.51';
 
 // One id per install now, not just for the devices that arrived by QR — the old
 // id was created INSIDE the QR ping, so a phone that typed the URL had none.
@@ -7852,7 +7940,7 @@ function lgSyncOne(rec, cb){
   lgFlushRenames(rec,function(clear){
     if(!clear){ st.busy=false; st.again=false; if(cb) cb(null); return; }   // a rename still waiting goes before any push
     var _undo=(rec.undoM||[]).slice();
-    relayLeague({op:'push',league:rec.id,data:{seasons:lgSeasonsForPush(rec),assign:lgAssignments(),me:LG.me||'',emails:lgEmails(),ren:rec.renApplied||0,undo:_undo}}).then(function(r){
+    relayLeague({op:'push',league:rec.id,data:{seasons:lgSeasonsForPush(rec),assign:lgAssignments(rec),nt:lgNewTeams(rec),me:LG.me||'',emails:lgEmails(rec),ren:rec.renApplied||0,undo:_undo}}).then(function(r){
       st.busy=false;
       if(r&&r.ok&&r.league){ if(_undo.length) rec.undoM=(rec.undoM||[]).filter(function(id){ return _undo.indexOf(id)<0; }); lgAdopt(r.league); }
       else lgDetachIf(r,rec);
@@ -7874,10 +7962,15 @@ function lgIsOkMember(rec,team,name){ var t=(rec&&rec.teams)||{}; return !!(name
 function lgHeadEmail(rec){ return (rec&&(rec.head||rec.creator))||''; }
 function lgIsHead(rec){ return !!rec&&!!lgHeadEmail(rec)&&lgHeadEmail(rec)===lgEmail(); }
 function lgCanApprove(rec,team){ return !!rec&&(lgIsHead(rec)||lgIsOkMember(rec,team,LG.me)); }
-function lgAssignments(){ var a={}; roster.forEach(function(n){ var t=teamOfPlayer(n); if(t) a[n]=t; }); return a; }
+// (11/30) only players on this league's teams; a team of this device's own stays here
+function lgAssignments(rec){ var a={}; roster.forEach(function(n){ var t=teamOfPlayer(n); if(t&&lgTeamIsLeague(rec,t)) a[n]=t; }); return a; }
 // Player-Card e-mails for the push: every stamped entry, blanks included (a
 // cleared address has to reach the other devices too).
-function lgEmails(){ var o={}; roster.forEach(function(n){ var r=playerEmails[n]; if(r&&(r.e||r.at)) o[n]={e:r.e||'',at:r.at||0}; }); return o; }
+// (11/30) only this league's people: on one of its teams, this device's own name, or in one of its games
+function lgEmails(rec){ var inG={}; ((rec&&rec.seasons)||[]).forEach(function(s){ (s.tournaments||[]).forEach(function(t){ (t.matches||[]).forEach(function(m){ (m.sides||[]).forEach(function(sd){ (sd.members||[]).forEach(function(x){ inG[x]=1; }); }); }); }); });
+  var o={}; roster.forEach(function(n){ var r=playerEmails[n]; if(!(r&&(r.e||r.at))) return;
+    if(!(n===LG.me||inG[n]||lgTeamIsLeague(rec,teamOfPlayer(n)))) return;
+    o[n]={e:r.e||'',at:r.at||0}; }); return o; }
 // What the Pi holds wins when its stamp is newer than ours (or we have nothing).
 function lgAdoptEmails(em){
   if(!em||typeof em!=='object') return;
@@ -7902,7 +7995,8 @@ var _setPlayerTeamBase=setPlayerTeam;
 setPlayerTeam=function(name,team){
   _setPlayerTeamBase(name,team);
   if(!league||!league.id||!team||!lgEmail()) return;
-  lgCall({op:'team_set',league:league.id,team:team,player:name,me:LG.me||''},function(){}).then(function(r){
+  if(!lgTeamIsLeague(league,team)) return;          // (11/30) a team of this device's own never reaches the league
+  lgCall({op:'team_set',league:league.id,team:team,player:name,me:LG.me||'',nt:lgHasTeam(league,team)?0:1},function(){}).then(function(r){
     if(r&&r.ok&&r.league) lgAdopt(r.league);
     if(r&&r.status==='pending') try{ bkMsg('⏳ '+shortName(name)+' is on '+team+' but waiting for a '+team+' member to approve — their matches stay on this device until then.'); }catch(e){}
     try{ renderLibrary(); }catch(e){}
